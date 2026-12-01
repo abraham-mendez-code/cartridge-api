@@ -1,15 +1,17 @@
 package org.yearup.data.mysql;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.yearup.models.Product;
 
 import java.math.BigDecimal;
-import java.sql.SQLException;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @SpringBootTest
 class MySqlProductDaoTest extends BaseDaoTestClass
@@ -27,24 +29,35 @@ class MySqlProductDaoTest extends BaseDaoTestClass
     {
         // arrange
         int productId = 1;
-        Product expected = new Product()
-        {{
-            setProductId(1);
-            setName("Smartphone");
-            setPrice(new BigDecimal("499.99"));
-            setCategoryId(1);
-            setDescription("A powerful and feature-rich smartphone for all your communication needs.");
-            setSubCategory("Black");
-            setStock(50);
-            setFeatured(false);
-            setImageUrl("smartphone.jpg");
-        }};
 
         // act
-        var actual = dao.getById(productId);
+        Product actual = dao.getById(productId);
 
         // assert
-        assertEquals(expected.getPrice(), actual.getPrice(), "Because I tried to get product 1 from the database.");
+        assertNotNull(actual, "Product 1 exists in test-data.sql, so it should be found.");
+        assertAll("every field of product 1 should match test-data.sql",
+                () -> assertEquals(1, actual.getProductId()),
+                () -> assertEquals("Smartphone", actual.getName()),
+                () -> assertEquals(new BigDecimal("499.99"), actual.getPrice()),
+                () -> assertEquals(1, actual.getCategoryId()),
+                () -> assertEquals("A powerful and feature-rich smartphone for all your communication needs.", actual.getDescription()),
+                () -> assertEquals("Black", actual.getSubCategory()),
+                () -> assertEquals(50, actual.getStock()),
+                () -> assertFalse(actual.isFeatured()),
+                () -> assertEquals("smartphone.jpg", actual.getImageUrl())
+        );
     }
 
+    @Test
+    public void getById_shouldReturnNull_whenProductDoesNotExist()
+    {
+        // arrange
+        int missingProductId = 999999;
+
+        // act
+        Product actual = dao.getById(missingProductId);
+
+        // assert
+        assertNull(actual, "No product has this id, so the DAO should return null.");
+    }
 }

@@ -1,14 +1,14 @@
-# Capstone API Starter
+# Cartridge API
 
-This repository contains the starter backend API for the EasyShop capstone project — a Spring Boot application providing product and category management, authentication, and shopping cart capabilities.
+Cartridge API is the Spring Boot backend for Cartridge Web, providing product and category management, authentication, shopping cart capabilities, and checkout.
 
-This API is built as a **capstone backend service** using Spring Boot, JWT authentication, MySQL, and follows RESTful conventions.
+It uses Spring Boot, JWT authentication, MySQL, and RESTful conventions.
 
 ---
 
 ## 🧠 Project Overview
 
-This project is designed for the **capstone backend component** of a web application that allows users to:
+Cartridge Web allows users to:
 
 - Authenticate using JWT tokens
 - Browse products by category or filter/search
@@ -16,7 +16,7 @@ This project is designed for the **capstone backend component** of a web applica
 - Add items to a shopping cart
 - Persist cart items between sessions
 
-The backend includes a fully functional API and will later be extended with features such as shopping cart persistence.
+The backend includes a working API with persisted shopping carts and checkout.
 
 ---
 
@@ -42,22 +42,19 @@ Before running the app, make sure you have installed:
 - MySQL
 - Maven
 
-Clone this repository:
+From the repository root, enter the API project:
 
 ```sh
-git clone https://github.com/abraham-mendez-code/capstone-api-starter.git
-cd capstone-api-starter
+cd api
 ```
 
 ## 🗄️ Database Setup
 
 Open MySQL Workbench (or preferred client).
 
-Run the provided database script located at:
+Run the MySQL initialization script for your catalog from the `database/` directory.
 
-/database/easyshop.sql
-
-This will create the easyshop database with sample products and users.
+Use the database name created by the script in your application configuration.
 
 Default Users:
 
@@ -71,7 +68,7 @@ Copy application.properties and set your database credentials:
 
 spring:
 datasource:
-url: jdbc:mysql://localhost:3306/easyshop
+url: jdbc:mysql://localhost:3306/your_database_name
 username: <your_mysql_user>
 password: <your_mysql_password>
 
@@ -142,7 +139,7 @@ You can import a Postman collection for:
 
 ## 📸 Application Screenshots
 
-Screenshots showcasing the EasyShop application UI interacting with this API.
+Screenshots showcasing Cartridge Web interacting with this API.
 
 ### Product Browsing & Search
 ![product browsing.png](src/test/resources/screenshots/product%20browsing.png)
@@ -190,7 +187,7 @@ This approach ensures flexibility while maintaining readable and maintainable SQ
 
 ## 🔮 Future Versions
 
-The following features were discussed as potential improvements for future versions of the application. These ideas were inspired by common functionality found in large e-commerce platforms such as Amazon.
+Potential improvements for future versions of the application include:
 
 ### 📈 Feature Roadmap (Ranked by Priority)
 #### 1. Order History & Checkout System

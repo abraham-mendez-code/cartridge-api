@@ -15,9 +15,6 @@ public class RegisterUserDto {
     private String password;
     @NotEmpty
     private String confirmPassword;
-    @NotEmpty(message = "Please select a role for this user.")
-    private String role;
-
     public String getUsername() {
         return username;
     }
@@ -40,13 +37,5 @@ public class RegisterUserDto {
 
     public void setConfirmPassword(String confirmPassword) {
         this.confirmPassword = confirmPassword;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
     }
 }

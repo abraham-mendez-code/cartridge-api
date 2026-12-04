@@ -89,11 +89,12 @@ Content-Type: application/json
 Example body:
 
 {
-"username": "admin",
+"username": "newcustomer",
 "password": "password",
-"confirmPassword": "password",
-"role": "ADMIN"
+"confirmPassword": "password"
 }
+
+New accounts are always regular users. Any role sent in the body is ignored. The admin account comes from the seed data.
 
 Login
 POST /login

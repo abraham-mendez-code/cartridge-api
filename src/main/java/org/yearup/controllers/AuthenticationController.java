@@ -78,8 +78,8 @@ public class AuthenticationController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User Already Exists.");
             }
 
-            // create user
-            User user = userDao.create(new User(0, newUser.getUsername(), newUser.getPassword(), newUser.getRole()));
+            // create user: new accounts are always regular users, whatever the client sends
+            User user = userDao.create(new User(0, newUser.getUsername(), newUser.getPassword(), "USER"));
 
             // create profile
             Profile profile = new Profile();

@@ -110,6 +110,26 @@ class AuthenticationControllerTest
         verify(userDao, never()).create(any(User.class));
     }
 
+    @Test
+    public void register_shouldReturnBadRequest_andCreateNoUser_whenUsernameIsTaken() throws Exception
+    {
+        // arrange
+        when(userDao.exists("user")).thenReturn(true);
+        String body = """
+                {
+                  "username": "user",
+                  "password": "secret123",
+                  "confirmPassword": "secret123"
+                }
+                """;
+
+        // act and assert
+        mockMvc.perform(post("/register").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason("That username is not available."));
+        verify(userDao, never()).create(any(User.class));
+    }
+
     private User savedUser()
     {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);

@@ -70,20 +70,21 @@ public class AuthenticationController {
     @RequestMapping(value = "/register", method = RequestMethod.POST)
     public ResponseEntity<User> register(@Valid @RequestBody RegisterUserDto newUser) {
 
-        // checked before the try block so the 400 is not turned into a 500 below
+        // both checks run before the try block so their 400s are not turned into a 500 below
         if (!newUser.getPassword().equals(newUser.getConfirmPassword()))
         {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
         }
 
+        // A user picking a name has to be told it is taken, so the message stays plain.
+        // Rate limiting (issue #48) is what stops anyone from checking names at scale.
+        if (userDao.exists(newUser.getUsername()))
+        {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That username is not available.");
+        }
+
         try
         {
-            boolean exists = userDao.exists(newUser.getUsername());
-            if (exists)
-            {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User Already Exists.");
-            }
-
             // create user: new accounts are always regular users, whatever the client sends
             User user = userDao.create(new User(0, newUser.getUsername(), newUser.getPassword(), "USER"));
 

@@ -8,13 +8,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.yearup.data.EmptyCartException;
 import org.yearup.data.OrderDao;
 import org.yearup.data.ProfileDao;
-import org.yearup.data.ShoppingCartDao;
 import org.yearup.data.UserDao;
 import org.yearup.models.Order;
 import org.yearup.models.Profile;
-import org.yearup.models.ShoppingCart;
 import org.yearup.models.User;
 
 import java.security.Principal;
@@ -28,14 +27,12 @@ public class OrderController
     private final OrderDao orderDao;
     private final UserDao userDao;
     private final ProfileDao profileDao;
-    private final ShoppingCartDao shoppingCartDao;
 
     @Autowired
-    public OrderController(OrderDao orderDao, UserDao userDao, ProfileDao profileDao, ShoppingCartDao shoppingCartDao) {
+    public OrderController(OrderDao orderDao, UserDao userDao, ProfileDao profileDao) {
         this.orderDao = orderDao;
         this.userDao = userDao;
         this.profileDao = profileDao;
-        this.shoppingCartDao = shoppingCartDao;
     }
 
     @PostMapping
@@ -48,19 +45,18 @@ public class OrderController
             User user = userDao.getByUserName(userName);
             int userId = user.getId();
 
-            ShoppingCart cart = shoppingCartDao.getByUserId(userId);
-
             Profile profile = profileDao.getByUserId(userId);
 
-            Order order = orderDao.checkOut(userId, profile);
-            shoppingCartDao.clearCart(userId);
-
-            return order;
+            // saves the order and its items and clears the cart, all in one transaction
+            return orderDao.checkOut(userId, profile);
+        }
+        catch (EmptyCartException e)
+        {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your cart is empty.");
         }
         catch (Exception e)
         {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
         }
     }
-
 }

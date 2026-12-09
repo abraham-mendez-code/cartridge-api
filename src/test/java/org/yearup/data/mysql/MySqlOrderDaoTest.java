@@ -3,6 +3,7 @@ package org.yearup.data.mysql;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.yearup.data.EmptyCartException;
 import org.yearup.models.Order;
 import org.yearup.models.Profile;
 
@@ -14,6 +15,7 @@ import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
@@ -108,7 +110,10 @@ class MySqlOrderDaoTest extends BaseDaoTestClass
         Order order = dao.checkOut(USER_ID, profileDao.getByUserId(USER_ID));
 
         // assert
-        assertEquals(1, countLineItems(order.getOrderId()), "Only user 1's item should be on the order.");
+        assertAll("only user 1 is affected",
+                () -> assertEquals(1, countLineItems(order.getOrderId()), "Only user 1's item should be on the order."),
+                () -> assertEquals(1, cartDao.getByUserId(OTHER_USER_ID).getItems().size(), "User 2's cart should be untouched.")
+        );
     }
 
     @Test
@@ -117,7 +122,6 @@ class MySqlOrderDaoTest extends BaseDaoTestClass
         // arrange: a first order, then a new cart
         cartDao.addItem(USER_ID, 1);
         Order first = dao.checkOut(USER_ID, profileDao.getByUserId(USER_ID));
-        cartDao.clearCart(USER_ID);
         cartDao.addItem(USER_ID, 2);
 
         // act
@@ -127,6 +131,57 @@ class MySqlOrderDaoTest extends BaseDaoTestClass
         assertAll("each order keeps only its own items",
                 () -> assertEquals(1, countLineItems(first.getOrderId())),
                 () -> assertEquals(1, countLineItems(second.getOrderId()))
+        );
+    }
+
+    @Test
+    public void checkOut_shouldClearTheCart()
+    {
+        // arrange
+        cartDao.addItem(USER_ID, 1);
+        cartDao.addItem(USER_ID, 2);
+
+        // act
+        dao.checkOut(USER_ID, profileDao.getByUserId(USER_ID));
+
+        // assert
+        assertTrue(cartDao.getByUserId(USER_ID).getItems().isEmpty(), "The cart should be empty after checkout.");
+    }
+
+    @Test
+    public void checkOut_withEmptyCart_shouldBeRejected_andSaveNothing() throws SQLException
+    {
+        // act and assert: the cart is empty, so checkout refuses
+        assertThrows(EmptyCartException.class,
+                () -> dao.checkOut(USER_ID, profileDao.getByUserId(USER_ID)));
+
+        // assert: no order was created
+        assertEquals(0, countOrders(USER_ID), "An empty cart should not create an order.");
+    }
+
+    @Test
+    public void checkOut_whenAStepFails_shouldSaveNothing_andKeepTheCart() throws SQLException
+    {
+        // arrange: a DAO whose line item step always fails, after the order row is already inserted
+        MySqlOrderDao failingDao = new MySqlOrderDao(dataSource)
+        {
+            @Override
+            protected void insertLineItems(Connection connection, Order order) throws SQLException
+            {
+                throw new SQLException("Simulated failure while saving line items.");
+            }
+        };
+        cartDao.addItem(USER_ID, 1);
+        cartDao.addItem(USER_ID, 3);
+
+        // act
+        assertThrows(RuntimeException.class,
+                () -> failingDao.checkOut(USER_ID, profileDao.getByUserId(USER_ID)));
+
+        // assert: the order insert was undone and the cart is exactly as before
+        assertAll("nothing from the failed checkout is kept",
+                () -> assertEquals(0, countOrders(USER_ID), "The order row should be rolled back."),
+                () -> assertEquals(2, cartDao.getByUserId(USER_ID).getItems().size(), "The cart should be unchanged.")
         );
     }
 
@@ -144,6 +199,20 @@ class MySqlOrderDaoTest extends BaseDaoTestClass
                 "SELECT COUNT(*) FROM order_line_items WHERE order_id = ?"))
         {
             statement.setInt(1, orderId);
+            try (ResultSet row = statement.executeQuery())
+            {
+                row.next();
+                return row.getInt(1);
+            }
+        }
+    }
+
+    private int countOrders(int userId) throws SQLException
+    {
+        try (PreparedStatement statement = connection().prepareStatement(
+                "SELECT COUNT(*) FROM orders WHERE user_id = ?"))
+        {
+            statement.setInt(1, userId);
             try (ResultSet row = statement.executeQuery())
             {
                 row.next();

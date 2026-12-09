@@ -70,6 +70,12 @@ public class AuthenticationController {
     @RequestMapping(value = "/register", method = RequestMethod.POST)
     public ResponseEntity<User> register(@Valid @RequestBody RegisterUserDto newUser) {
 
+        // checked before the try block so the 400 is not turned into a 500 below
+        if (!newUser.getPassword().equals(newUser.getConfirmPassword()))
+        {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
+        }
+
         try
         {
             boolean exists = userDao.exists(newUser.getUsername());

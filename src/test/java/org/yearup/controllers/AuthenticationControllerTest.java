@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -88,6 +89,25 @@ class AuthenticationControllerTest
 
         // assert
         assertEquals("ROLE_USER", savedUser().getRole());
+    }
+
+    @Test
+    public void register_shouldReturnBadRequest_andCreateNoUser_whenPasswordsDoNotMatch() throws Exception
+    {
+        // arrange
+        String body = """
+                {
+                  "username": "newcustomer",
+                  "password": "secret123",
+                  "confirmPassword": "secret124"
+                }
+                """;
+
+        // act and assert
+        mockMvc.perform(post("/register").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason("Passwords do not match."));
+        verify(userDao, never()).create(any(User.class));
     }
 
     private User savedUser()

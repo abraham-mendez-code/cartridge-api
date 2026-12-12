@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.yearup.controllers.advice.GlobalExceptionHandler;
 import org.yearup.data.EmptyCartException;
 import org.yearup.data.OrderDao;
 import org.yearup.data.ProfileDao;
@@ -19,6 +20,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -43,7 +45,10 @@ class OrderControllerTest
         when(userDao.getByUserName("user")).thenReturn(new User(USER_ID, "user", "", "USER"));
         when(profileDao.getByUserId(USER_ID)).thenReturn(new Profile());
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new OrderController(orderDao, userDao, profileDao)).build();
+        // the controller no longer catches errors itself, so the test needs the global handler too
+        mockMvc = MockMvcBuilders.standaloneSetup(new OrderController(orderDao, userDao, profileDao))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -65,6 +70,7 @@ class OrderControllerTest
 
         // act and assert
         mockMvc.perform(post("/orders").principal(LOGGED_IN_USER))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Your cart is empty."));
     }
 }

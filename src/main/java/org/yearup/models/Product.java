@@ -1,5 +1,7 @@
 package org.yearup.models;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 
 public class Product
@@ -7,11 +9,13 @@ public class Product
     private int productId;
     private String name;
     private BigDecimal price;
-    private int categoryId;
+    // Integer and Boolean (not int and boolean) can hold null, which means
+    // "not sent". That lets an update leave out a field and keep its old value.
+    private Integer categoryId;
     private String description;
     private String subCategory;
-    private int stock;
-    private boolean isFeatured;
+    private Integer stock;
+    private Boolean featured;
     private String imageUrl;
 
     public Product()
@@ -27,7 +31,7 @@ public class Product
         this.description = description;
         this.subCategory = subCategory;
         this.stock = stock;
-        this.isFeatured = isFeatured;
+        this.featured = isFeatured;
         this.imageUrl = imageUrl;
     }
 
@@ -61,12 +65,12 @@ public class Product
         this.price = price;
     }
 
-    public int getCategoryId()
+    public Integer getCategoryId()
     {
         return categoryId;
     }
 
-    public void setCategoryId(int categoryId)
+    public void setCategoryId(Integer categoryId)
     {
         this.categoryId = categoryId;
     }
@@ -91,24 +95,26 @@ public class Product
         this.subCategory = subCategory;
     }
 
-    public int getStock()
+    public Integer getStock()
     {
         return stock;
     }
 
-    public void setStock(int stock)
+    public void setStock(Integer stock)
     {
         this.stock = stock;
     }
 
-    public boolean isFeatured()
+    // Jackson only treats isX() as a getter for a primitive boolean, so name the JSON field explicitly
+    @JsonProperty("featured")
+    public Boolean isFeatured()
     {
-        return isFeatured;
+        return featured;
     }
 
-    public void setFeatured(boolean featured)
+    public void setFeatured(Boolean featured)
     {
-        isFeatured = featured;
+        this.featured = featured;
     }
 
     public String getImageUrl()

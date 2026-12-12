@@ -126,12 +126,13 @@ public class MySqlProductDao extends MySqlDaoBase implements ProductDao
             PreparedStatement statement = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS);
             statement.setString(1, product.getName());
             statement.setBigDecimal(2, product.getPrice());
-            statement.setInt(3, product.getCategoryId());
+            statement.setObject(3, product.getCategoryId(), Types.INTEGER);
             statement.setString(4, product.getDescription());
             statement.setString(5, product.getSubCategory());
             statement.setString(6, product.getImageUrl());
-            statement.setInt(7, product.getStock());
-            statement.setBoolean(8, product.isFeatured());
+            // a new product with no stock or featured value starts at 0 and not featured
+            statement.setInt(7, product.getStock() == null ? 0 : product.getStock());
+            statement.setBoolean(8, product.isFeatured() != null && product.isFeatured());
 
             int rowsAffected = statement.executeUpdate();
 
@@ -174,12 +175,14 @@ public class MySqlProductDao extends MySqlDaoBase implements ProductDao
             PreparedStatement statement = connection.prepareStatement(sql);
             statement.setString(1, product.getName());
             statement.setBigDecimal(2, product.getPrice());
-            statement.setInt(3, product.getCategoryId());
+            // setObject sends a real SQL NULL when a field was not sent,
+            // so COALESCE keeps the stored value instead of saving 0 or false
+            statement.setObject(3, product.getCategoryId(), Types.INTEGER);
             statement.setString(4, product.getDescription());
             statement.setString(5, product.getSubCategory());
             statement.setString(6, product.getImageUrl());
-            statement.setInt(7, product.getStock());
-            statement.setBoolean(8, product.isFeatured());
+            statement.setObject(7, product.getStock(), Types.INTEGER);
+            statement.setObject(8, product.isFeatured(), Types.BOOLEAN);
             statement.setInt(9, productId);
 
             statement.executeUpdate();

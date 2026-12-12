@@ -184,6 +184,28 @@ class MySqlProductDaoTest extends BaseDaoTestClass
                 "Updating must not create a duplicate product (regression check for issue #13).");
     }
 
+    @Test
+    public void update_withOnlyAPrice_shouldKeepEveryOtherField()
+    {
+        // arrange: product 3 (Headphones) is category 1, stock 100 and featured in test-data.sql.
+        // Only the price is sent; every other field is left out (null), like a partial JSON body.
+        Product changes = new Product();
+        changes.setPrice(new BigDecimal("89.99"));
+
+        // act
+        dao.update(3, changes);
+
+        // assert: the price changed and nothing else was reset to 0 or false (regression check for issue #41)
+        Product actual = dao.getById(3);
+        assertAll("only the price should change",
+                () -> assertEquals(new BigDecimal("89.99"), actual.getPrice()),
+                () -> assertEquals("Headphones", actual.getName()),
+                () -> assertEquals(1, actual.getCategoryId()),
+                () -> assertEquals(100, actual.getStock()),
+                () -> assertTrue(actual.isFeatured())
+        );
+    }
+
     // delete
 
     @Test

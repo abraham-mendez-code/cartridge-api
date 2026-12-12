@@ -50,27 +50,20 @@ public class AuthenticationController {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String jwt = tokenProvider.createToken(authentication, false);
 
-        try
-        {
-            User user = userDao.getByUserName(loginDto.getUsername());
+        User user = userDao.getByUserName(loginDto.getUsername());
 
-            if (user == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (user == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 
-            HttpHeaders httpHeaders = new HttpHeaders();
-            httpHeaders.add(JWTFilter.AUTHORIZATION_HEADER, "Bearer " + jwt);
-            return new ResponseEntity<>(new LoginResponseDto(jwt, user), httpHeaders, HttpStatus.OK);
-        }
-        catch(Exception ex)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+        HttpHeaders httpHeaders = new HttpHeaders();
+        httpHeaders.add(JWTFilter.AUTHORIZATION_HEADER, "Bearer " + jwt);
+        return new ResponseEntity<>(new LoginResponseDto(jwt, user), httpHeaders, HttpStatus.OK);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @RequestMapping(value = "/register", method = RequestMethod.POST)
     public ResponseEntity<User> register(@Valid @RequestBody RegisterUserDto newUser) {
 
-        // both checks run before the try block so their 400s are not turned into a 500 below
+        // any error is turned into JSON by GlobalExceptionHandler
         if (!newUser.getPassword().equals(newUser.getConfirmPassword()))
         {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match.");
@@ -83,22 +76,15 @@ public class AuthenticationController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That username is not available.");
         }
 
-        try
-        {
-            // create user: new accounts are always regular users, whatever the client sends
-            User user = userDao.create(new User(0, newUser.getUsername(), newUser.getPassword(), "USER"));
+        // create user: new accounts are always regular users, whatever the client sends
+        User user = userDao.create(new User(0, newUser.getUsername(), newUser.getPassword(), "USER"));
 
-            // create profile
-            Profile profile = new Profile();
-            profile.setUserId(user.getId());
-            profileDao.create(profile);
+        // create profile
+        Profile profile = new Profile();
+        profile.setUserId(user.getId());
+        profileDao.create(profile);
 
-            return new ResponseEntity<>(user, HttpStatus.CREATED);
-        }
-        catch (Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+        return new ResponseEntity<>(user, HttpStatus.CREATED);
     }
 
 }

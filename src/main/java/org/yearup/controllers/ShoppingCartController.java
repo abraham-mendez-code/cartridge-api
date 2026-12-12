@@ -21,7 +21,6 @@ import java.security.Principal;
 @PreAuthorize("isAuthenticated()")
 public class ShoppingCartController
 {
-    // a shopping cart requires
     private final ShoppingCartDao shoppingCartDao;
     private final UserDao userDao;
 
@@ -31,78 +30,40 @@ public class ShoppingCartController
         this.userDao = userDao;
     }
 
+    // Errors are not caught here. GlobalExceptionHandler turns any exception into a JSON error.
+
     @GetMapping("")
     public ShoppingCart getCart(Principal principal)
     {
-        try
-        {
-            int userId = getUserId(principal);
-
-            // use the shoppingcartDao to get all items in the cart and return the cart
-            return shoppingCartDao.getByUserId(userId);
-        }
-        catch(Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+        return shoppingCartDao.getByUserId(getUserId(principal));
     }
 
-    // add a POST method to add a product to the cart - the url should be
-    // https://localhost:8080/cart/products/15 (15 is the productId to be added
     @PostMapping("products/{productId}")
     public void addToCart(@PathVariable int productId, Principal principal)
     {
-        try
-        {
-            int userId = getUserId(principal);
-            shoppingCartDao.addItem(userId, productId);
-        }
-        catch(Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+        shoppingCartDao.addItem(getUserId(principal), productId);
     }
 
-    // add a PUT method to update an existing product in the cart - the url should be
-    // https://localhost:8080/cart/products/15 (15 is the productId to be updated)
-    // the BODY should be a ShoppingCartItem - quantity is the only value that will be updated
     @PutMapping("products/{productId}")
-    public void updateCart(@PathVariable int productId,@RequestBody ShoppingCartItem item, Principal principal) {
-
-        try
+    public void updateCart(@PathVariable int productId, @RequestBody ShoppingCartItem item, Principal principal)
+    {
+        int quantity = item.getQuantity();
+        if (quantity < 0)
         {
-            int userId = getUserId(principal);
-            int quantity = item.getQuantity();
-            if (quantity < 0) throw new Exception();
-            shoppingCartDao.updateItem(userId, productId, quantity);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity cannot be negative.");
         }
-        catch(Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+        shoppingCartDao.updateItem(getUserId(principal), productId, quantity);
     }
 
-    // add a DELETE method to clear all products from the current users cart
-    // https://localhost:8080/cart
     @DeleteMapping("")
-    public void clearCart(Principal principal){
-        try
-        {
-            int userId = getUserId(principal);
-
-            shoppingCartDao.clearCart(userId);
-        }
-        catch(Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+    public void clearCart(Principal principal)
+    {
+        shoppingCartDao.clearCart(getUserId(principal));
     }
 
-    protected int getUserId(Principal principal) throws Exception {
-        // get the currently logged-in username
-        String userName = principal.getName();
-        // find database user by userId
-        User user = userDao.getByUserName(userName);
+    protected int getUserId(Principal principal)
+    {
+        User user = userDao.getByUserName(principal.getName());
         return user.getId();
     }
 }

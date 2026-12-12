@@ -1,10 +1,8 @@
 package org.yearup.controllers;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import org.yearup.data.ProfileDao;
 import org.yearup.data.UserDao;
 import org.yearup.models.Profile;
@@ -18,7 +16,6 @@ import java.security.Principal;
 @PreAuthorize("isAuthenticated()")
 public class ProfileController {
 
-    // CLASS ATTRIBUTES
     private final ProfileDao profileDao;
     private final UserDao userDao;
 
@@ -29,44 +26,23 @@ public class ProfileController {
         this.userDao = userDao;
     }
 
+    // Errors are not caught here. GlobalExceptionHandler turns any exception into a JSON error.
+
     @GetMapping("")
     public Profile getByUserId(Principal principal)
     {
-
-        try
-        {
-            int userId = getUserId(principal);
-
-            return profileDao.getByUserId(userId);
-        }
-        catch (Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
+        return profileDao.getByUserId(getUserId(principal));
     }
 
     @PutMapping("")
     public Profile update(@RequestBody Profile profile, Principal principal)
     {
-        try
-        {
-            int userId = getUserId(principal);
-
-            return profileDao.update(userId, profile);
-        }
-        catch (Exception e)
-        {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Oops... our bad.");
-        }
-
+        return profileDao.update(getUserId(principal), profile);
     }
 
-    protected int getUserId(Principal principal) throws Exception
+    protected int getUserId(Principal principal)
     {
-        // get the currently logged-in username
-        String userName = principal.getName();
-        // find database user by userId
-        User user = userDao.getByUserName(userName);
+        User user = userDao.getByUserName(principal.getName());
         return user.getId();
     }
 }

@@ -43,6 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *   <tr><td>POST /login, POST /register</td><td>yes</td><td>yes</td><td>yes</td></tr>
  *   <tr><td>/cart, /profile, POST /orders</td><td>no (401)</td><td>yes</td><td>yes</td></tr>
  *   <tr><td>POST, PUT, DELETE on /products and /categories</td><td>no (401)</td><td>no (403)</td><td>yes</td></tr>
+ *   <tr><td>PUT /users/{id}/role</td><td>no (401)</td><td>no (403)</td><td>yes</td></tr>
  * </table>
  *
  * <p>401 Unauthorized means "you are not logged in". 403 Forbidden means
@@ -75,6 +76,9 @@ class ControllerSecurityTest
     private static final String CATEGORY_JSON = """
             { "name": "Test Category", "description": "For tests" }
             """;
+    private static final String ROLE_JSON = """
+            { "role": "ADMIN" }
+            """;
 
     @BeforeEach
     public void setup()
@@ -83,6 +87,8 @@ class ControllerSecurityTest
         when(userDao.getByUserName(anyString())).thenReturn(new User(1, "user", "", "USER"));
         // delete looks the product up first; return one so delete reaches its normal path
         when(productDao.getById(anyInt())).thenReturn(new Product());
+        // the role change looks the target user up; someone other than the caller
+        when(userDao.getUserById(anyInt())).thenReturn(new User(5, "someone", "", "USER"));
     }
 
     @Nested
@@ -107,6 +113,13 @@ class ControllerSecurityTest
         public void isRejectedFromChangingProducts() throws Exception
         {
             mockMvc.perform(post("/products").contentType(MediaType.APPLICATION_JSON).content(PRODUCT_JSON))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        public void isRejectedFromChangingRoles() throws Exception
+        {
+            mockMvc.perform(put("/users/5/role").contentType(MediaType.APPLICATION_JSON).content(ROLE_JSON))
                     .andExpect(status().isUnauthorized());
         }
     }
@@ -141,6 +154,14 @@ class ControllerSecurityTest
                     .andExpect(status().isForbidden());
             mockMvc.perform(delete("/categories/1")).andExpect(status().isForbidden());
         }
+
+        @Test
+        public void isForbiddenFromChangingRoles() throws Exception
+        {
+            // a regular user must never be able to make themselves or anyone else an admin
+            mockMvc.perform(put("/users/5/role").contentType(MediaType.APPLICATION_JSON).content(ROLE_JSON))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Nested
@@ -165,6 +186,13 @@ class ControllerSecurityTest
             mockMvc.perform(put("/categories/1").contentType(MediaType.APPLICATION_JSON).content(CATEGORY_JSON))
                     .andExpect(status().is2xxSuccessful());
             mockMvc.perform(delete("/categories/1")).andExpect(status().is2xxSuccessful());
+        }
+
+        @Test
+        public void canChangeRoles() throws Exception
+        {
+            mockMvc.perform(put("/users/5/role").contentType(MediaType.APPLICATION_JSON).content(ROLE_JSON))
+                    .andExpect(status().is2xxSuccessful());
         }
     }
 }

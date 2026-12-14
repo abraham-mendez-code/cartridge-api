@@ -91,4 +91,30 @@ class MySqlUserDaoTest extends BaseDaoTestClass
                         "The stored hash should match the original password.")
         );
     }
+
+    // updateRole and countByRole
+
+    @Test
+    public void countByRole_shouldCountTheSeededUsers()
+    {
+        // test-data.sql seeds one regular user and one admin
+        assertAll(
+                () -> assertEquals(1, dao.countByRole("ROLE_USER")),
+                () -> assertEquals(1, dao.countByRole("ROLE_ADMIN"))
+        );
+    }
+
+    @Test
+    public void updateRole_shouldChangeOnlyThatUsersRole()
+    {
+        // act: promote the seeded regular user (id 1)
+        dao.updateRole(1, "ROLE_ADMIN");
+
+        // assert
+        assertAll("user 1 is now an admin and the counts moved",
+                () -> assertEquals("ROLE_ADMIN", dao.getUserById(1).getRole()),
+                () -> assertEquals(2, dao.countByRole("ROLE_ADMIN")),
+                () -> assertEquals(0, dao.countByRole("ROLE_USER"))
+        );
+    }
 }

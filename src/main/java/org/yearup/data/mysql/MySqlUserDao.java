@@ -145,6 +145,45 @@ public class MySqlUserDao extends MySqlDaoBase implements UserDao
         return user != null;
     }
 
+    @Override
+    public void updateRole(int userId, String role)
+    {
+        String sql = "UPDATE users SET role = ? WHERE user_id = ?";
+
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setString(1, role);
+            statement.setInt(2, userId);
+            statement.executeUpdate();
+        }
+        catch (SQLException e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public int countByRole(String role)
+    {
+        String sql = "SELECT COUNT(*) FROM users WHERE role = ?";
+
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setString(1, role);
+            try (ResultSet row = statement.executeQuery())
+            {
+                row.next();
+                return row.getInt(1);
+            }
+        }
+        catch (SQLException e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
     private User mapRow(ResultSet row) throws SQLException
     {
         int userId = row.getInt("user_id");

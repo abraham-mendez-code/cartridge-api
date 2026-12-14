@@ -94,7 +94,7 @@ Example body:
 "confirmPassword": "password"
 }
 
-New accounts are always regular users. Any role sent in the body is ignored. The admin account comes from the seed data.
+New accounts are always regular users. Any role sent in the body is ignored. The first admin account comes from the seed data. After that, an admin can promote other users (see Change a user's role below).
 
 Login
 POST /login
@@ -112,6 +112,29 @@ Example body:
 Returns a JWT token which must be included in all future authenticated requests using:
 
 Authorization: Bearer <token>
+
+Change a user's role (admins only)
+PUT /users/{id}/role
+Content-Type: application/json
+Authorization: Bearer <admin token>
+
+
+Example body:
+
+{
+"role": "ADMIN"
+}
+
+The role must be USER or ADMIN. An admin can't change their own role, and the last admin can't be demoted, so the store is never left without one. The new role takes effect at that user's next login.
+
+| Response | Meaning |
+|---|---|
+| 200 | Role changed; returns the updated user |
+| 400 | Unknown role, missing role, or changing your own role |
+| 401 | Not logged in |
+| 403 | Logged in, but not an admin |
+| 404 | No user with that id |
+| 409 | Would remove the last admin |
 
 ## 📌 Endpoints Summary
 Public
